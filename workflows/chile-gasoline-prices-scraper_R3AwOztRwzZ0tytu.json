@@ -1,0 +1,157 @@
+{
+  "id": "R3AwOztRwzZ0tytu",
+  "name": "Chile Gasoline Prices Scraper",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "056c18ff-0048-400e-a208-9c2dfd56a5d1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        1952,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.globalpetrolprices.com/Chile/gasoline_prices/",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "6317b7d0-7aab-4868-be9c-e8799167d4af",
+      "name": "Fetch Chile Gasoline Page",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const html = $input.first().json.data;\n\nconst tableMarker = 'Price (CLP/Liter)';\nconst tableStart = html.indexOf(tableMarker);\nif (tableStart === -1) {\n  throw new Error('Could not find CLP/Liter price table on the page');\n}\n\nconst chunk = html.substring(tableStart, tableStart + 800);\nconst currentPriceMatch = chunk.match(\n  /Current price<\\/td>\\s*<td[^>]*align=\"center\">([^<]+)<\\/td>/i\n);\n\nif (!currentPriceMatch) {\n  throw new Error('Could not find current gasoline price on the page');\n}\n\nconst priceFormatted = currentPriceMatch[1].trim();\nconst current_price_clp = parseFloat(priceFormatted.replace(/,/g, ''));\n\nconst reportDate = new Date().toLocaleDateString('en-GB', {\n  day: 'numeric',\n  month: 'long',\n  year: 'numeric',\n});\n\nconst email_subject = `Chile Gasoline Price Update — CLP ${priceFormatted} per Liter`;\n\nconst email_body = `Dear Muhammad Umer Sheraz,\n\nPlease find below the latest gasoline price report for Chile.\n\n────────────────────────────────────────\n  Current Gasoline Price:  CLP ${priceFormatted} per liter\n  Report Date:             ${reportDate}\n  Fuel Type:               Octane-95 Gasoline\n  Data Source:             GlobalPetrolPrices.com\n                            (Comisión Nacional de Energía)\n────────────────────────────────────────\n\nSource URL:\nhttps://www.globalpetrolprices.com/Chile/gasoline_prices/\n\nThis price is updated on a weekly basis. Please note that figures are\nprovided for informational purposes and may be subject to change.\n\nBest regards,\nAutomated Fuel Price Monitoring System`;\n\nreturn [\n  {\n    json: {\n      current_price_clp,\n      price_formatted: priceFormatted,\n      report_date: reportDate,\n      email_subject,\n      email_body,\n    },\n  },\n];"
+      },
+      "id": "28585ebc-da8f-4303-8252-769cfcb4344f",
+      "name": "Parse CLP Prices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2512,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.email_subject }}",
+        "emailType": "text",
+        "message": "={{ $json.email_body }}",
+        "options": {}
+      },
+      "id": "d5cadc8d-a121-4784-beb5-8b6ae86cf61e",
+      "name": "Send Gmail",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2800,
+        496
+      ],
+      "webhookId": "7f6a9757-4979-453e-b1a0-c0f804c2d1ed",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 23,
+              "triggerAtMinute": 59
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        1872,
+        656
+      ],
+      "id": "fc12f6f6-8fd2-45eb-86fb-f4d8f9477c6c",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Chile Gasoline Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Chile Gasoline Page": {
+      "main": [
+        [
+          {
+            "node": "Parse CLP Prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse CLP Prices": {
+      "main": [
+        [
+          {
+            "node": "Send Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Chile Gasoline Page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "aa123323-1491-4f19-a2cd-0f09120cffc0",
+  "tags": [],
+  "createdAt": "2026-06-30T15:55:02.331Z",
+  "updatedAt": "2026-06-30T16:46:42.962Z"
+}

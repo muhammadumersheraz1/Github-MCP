@@ -1,0 +1,198 @@
+{
+  "id": "cpQAnJrDwXBTB6wP",
+  "name": "Website Status Monitor (Every 5 Min)",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "9107aec1-a496-4d6c-b271-ca1214d6993e",
+      "name": "Every 5 Minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -608,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://dubaibiglottery.com/",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 15000
+        }
+      },
+      "id": "83e9455b-b640-4352-9f7b-28d2277d3c92",
+      "name": "Check Website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -384,
+        256
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "status-is-200",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "250d6017-7d68-4339-975e-26b7244851f2",
+      "name": "Status Code 200?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "=Website Monitor: {{ $json.statusCode || 'No Response' }} - OK",
+        "emailType": "text",
+        "message": "=Website: https://dubaibiglottery.com/\nStatus Code: {{ $json.statusCode }}\n\nWebsite is ok",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "6da21e8b-0bf2-4def-9c4c-2cd75add36cc",
+      "name": "Gmail - Website OK",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        80,
+        128
+      ],
+      "webhookId": "2030b627-5426-460b-80b9-56d0c73f15be",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "=Website Monitor: {{ $json.statusCode || 'DOWN' }} - Alert",
+        "emailType": "text",
+        "message": "=Website: https://dubaibiglottery.com/\nStatus Code: {{ $json.statusCode || 'No response / connection failed' }}\n\nWebsite is down",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "8535eb29-070b-4eb5-a752-d347b135f54d",
+      "name": "Gmail - Website Down",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        80,
+        368
+      ],
+      "webhookId": "6ec4c886-eaf6-4ce7-969e-418a63077fb3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 5 Minutes": {
+      "main": [
+        [
+          {
+            "node": "Check Website",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Website": {
+      "main": [
+        [
+          {
+            "node": "Status Code 200?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status Code 200?": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Website OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Gmail - Website Down",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "staticData": {
+    "node:Every 5 Minutes": {
+      "recurrenceRules": []
+    }
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "versionId": "e344262a-0732-42f3-83a2-2f49fb713254",
+  "tags": [],
+  "createdAt": "2026-06-25T08:15:32.398Z",
+  "updatedAt": "2026-06-25T09:31:08.523Z"
+}

@@ -1,0 +1,20 @@
+{
+  "id": "B79a8MDtdHhpwOh4",
+  "name": "My workflow",
+  "active": false,
+  "isArchived": true,
+  "nodes": [],
+  "connections": {},
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "352517a7-c2c7-4719-a3a5-be0a3793d2b4",
+  "tags": [],
+  "createdAt": "2026-06-23T14:06:42.071Z",
+  "updatedAt": "2026-06-25T08:15:17.000Z"
+}

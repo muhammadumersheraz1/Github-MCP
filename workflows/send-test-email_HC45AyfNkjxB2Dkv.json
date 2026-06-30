@@ -1,0 +1,68 @@
+{
+  "id": "HC45AyfNkjxB2Dkv",
+  "name": "Send Test Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "a1b2c3d4-manual-trigger",
+      "name": "When clicking 'Execute workflow'",
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1
+    },
+    {
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "id": "b2c3d4e5-gmail-send",
+      "name": "Gmail Send Test Email",
+      "parameters": {
+        "authentication": "oAuth2",
+        "emailType": "text",
+        "message": "test.",
+        "operation": "send",
+        "resource": "message",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "Test"
+      },
+      "position": [
+        220,
+        0
+      ],
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "webhookId": "59e775e7-c177-4f97-be0e-44134d58f39d"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Gmail Send Test Email",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "c6f994ad-d444-4511-a5db-d485ef116a47",
+  "tags": [],
+  "createdAt": "2026-06-30T17:09:15.786Z",
+  "updatedAt": "2026-06-30T17:09:33.432Z"
+}

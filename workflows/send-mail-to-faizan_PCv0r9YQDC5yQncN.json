@@ -1,0 +1,127 @@
+{
+  "id": "PCv0r9YQDC5yQncN",
+  "name": "SEND mail to faizan",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "c1d2e3f4-manual-trigger",
+      "name": "When clicking 'Execute workflow'",
+      "parameters": {},
+      "position": [
+        0,
+        0
+      ],
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1
+    },
+    {
+      "id": "e3f4a5b6-http-request",
+      "name": "Get Employees API",
+      "parameters": {
+        "authentication": "none",
+        "method": "GET",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        },
+        "url": "https://dummy.restapiexample.com/api/v1/employees"
+      },
+      "position": [
+        240,
+        0
+      ],
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4
+    },
+    {
+      "id": "f4a5b6c7-format-cards",
+      "name": "Format Employee Cards",
+      "parameters": {
+        "jsCode": "const employees = $input.first().json.data || [];\n\nconst palette = ['#2563eb', '#7c3aed', '#0891b2', '#059669', '#d97706', '#dc2626'];\n\nconst getInitials = (name) =>\n  name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase();\n\nconst formatSalary = (salary) =>\n  '$' + Number(salary).toLocaleString('en-US');\n\nconst cardHtml = (emp, index) => {\n  const accent = palette[index % palette.length];\n  const initials = getInitials(emp.employee_name);\n\n  return `\n    <td width=\"50%\" style=\"width:50%;padding:8px;vertical-align:top;\">\n      <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;\">\n        <tr>\n          <td style=\"background:${accent};height:5px;font-size:0;line-height:0;\">&nbsp;</td>\n        </tr>\n        <tr>\n          <td style=\"padding:18px 18px 16px;\">\n            <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n              <tr>\n                <td width=\"52\" valign=\"top\">\n                  <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\">\n                    <tr>\n                      <td width=\"48\" height=\"48\" align=\"center\" valign=\"middle\" style=\"width:48px;height:48px;background:${accent};border-radius:24px;color:#ffffff;font-size:15px;font-weight:700;font-family:Arial,Helvetica,sans-serif;\">${initials}</td>\n                    </tr>\n                  </table>\n                </td>\n                <td valign=\"top\" style=\"padding-left:12px;\">\n                  <p style=\"margin:0;font-size:16px;line-height:22px;font-weight:700;color:#0f172a;font-family:Arial,Helvetica,sans-serif;\">${emp.employee_name}</p>\n                  <p style=\"margin:6px 0 0;font-size:11px;line-height:16px;color:#64748b;font-family:Arial,Helvetica,sans-serif;letter-spacing:0.6px;text-transform:uppercase;\">Employee ID · ${emp.id}</p>\n                </td>\n              </tr>\n            </table>\n            <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"margin-top:16px;\">\n              <tr>\n                <td width=\"48%\" style=\"background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:12px 14px;\">\n                  <p style=\"margin:0;font-size:10px;line-height:14px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif;\">Annual Salary</p>\n                  <p style=\"margin:6px 0 0;font-size:16px;line-height:20px;font-weight:700;color:#047857;font-family:Arial,Helvetica,sans-serif;\">${formatSalary(emp.employee_salary)}</p>\n                </td>\n                <td width=\"4%\">&nbsp;</td>\n                <td width=\"48%\" style=\"background:#f8fafc;border:1px solid #eef2f7;border-radius:10px;padding:12px 14px;\">\n                  <p style=\"margin:0;font-size:10px;line-height:14px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif;\">Age</p>\n                  <p style=\"margin:6px 0 0;font-size:16px;line-height:20px;font-weight:700;color:#0f172a;font-family:Arial,Helvetica,sans-serif;\">${emp.employee_age} years</p>\n                </td>\n              </tr>\n            </table>\n          </td>\n        </tr>\n      </table>\n    </td>`;\n};\n\nlet cardsRows = '';\nfor (let i = 0; i < employees.length; i += 2) {\n  const left = cardHtml(employees[i], i);\n  const right = employees[i + 1]\n    ? cardHtml(employees[i + 1], i + 1)\n    : '<td width=\"50%\" style=\"width:50%;padding:8px;\">&nbsp;</td>';\n  cardsRows += `<tr>${left}${right}</tr>`;\n}\n\nconst totalSalary = employees.reduce((sum, emp) => sum + Number(emp.employee_salary), 0);\nconst avgSalary = employees.length ? Math.round(totalSalary / employees.length) : 0;\nconst avgAge = employees.length\n  ? Math.round(employees.reduce((sum, emp) => sum + Number(emp.employee_age), 0) / employees.length)\n  : 0;\n\nconst today = new Date().toLocaleDateString('en-US', {\n  weekday: 'long',\n  year: 'numeric',\n  month: 'long',\n  day: 'numeric',\n});\n\nconst htmlBody = `<!DOCTYPE html>\n<html>\n<head>\n  <meta charset=\"UTF-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n  <title>Employee Directory</title>\n</head>\n<body style=\"margin:0;padding:0;background:#eef2f7;\">\n  <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\" style=\"background:#eef2f7;padding:32px 12px;\">\n    <tr>\n      <td align=\"center\">\n        <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"640\" style=\"width:100%;max-width:640px;background:#ffffff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;\">\n          <tr>\n            <td style=\"background:#1d4ed8;padding:34px 28px;text-align:center;\">\n              <p style=\"margin:0;font-size:11px;line-height:16px;color:#dbeafe;letter-spacing:2px;text-transform:uppercase;font-family:Arial,Helvetica,sans-serif;font-weight:600;\">Human Resources</p>\n              <h1 style=\"margin:10px 0 0;font-size:30px;line-height:36px;color:#ffffff;font-weight:700;letter-spacing:-0.5px;font-family:Arial,Helvetica,sans-serif;\">Employee Directory Report</h1>\n              <p style=\"margin:10px 0 0;font-size:14px;line-height:20px;color:#dbeafe;font-family:Arial,Helvetica,sans-serif;\">${today}</p>\n            </td>\n          </tr>\n          <tr>\n            <td style=\"background:#f8fafc;border-bottom:1px solid #e2e8f0;\">\n              <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">\n                <tr>\n                  <td width=\"33%\" align=\"center\" style=\"padding:20px 10px;border-right:1px solid #e2e8f0;\">\n                    <p style=\"margin:0;font-size:26px;line-height:30px;font-weight:700;color:#1d4ed8;font-family:Arial,Helvetica,sans-serif;\">${employees.length}</p>\n                    <p style=\"margin:6px 0 0;font-size:11px;line-height:14px;color:#64748b;text-transform:uppercase;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif;\">Total Employees</p>\n                  </td>\n                  <td width=\"33%\" align=\"center\" style=\"padding:20px 10px;border-right:1px solid #e2e8f0;\">\n                    <p style=\"margin:0;font-size:26px;line-height:30px;font-weight:700;color:#047857;font-family:Arial,Helvetica,sans-serif;\">$${avgSalary.toLocaleString('en-US')}</p>\n                    <p style=\"margin:6px 0 0;font-size:11px;line-height:14px;color:#64748b;text-transform:uppercase;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif;\">Average Salary</p>\n                  </td>\n                  <td width=\"33%\" align=\"center\" style=\"padding:20px 10px;\">\n                    <p style=\"margin:0;font-size:26px;line-height:30px;font-weight:700;color:#6d28d9;font-family:Arial,Helvetica,sans-serif;\">${avgAge}</p>\n                    <p style=\"margin:6px 0 0;font-size:11px;line-height:14px;color:#64748b;text-transform:uppercase;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif;\">Average Age</p>\n                  </td>\n                </tr>\n              </table>\n            </td>\n          </tr>\n          <tr>\n            <td style=\"padding:18px 10px 8px;\">\n              <p style=\"margin:0 0 12px 10px;font-size:13px;line-height:18px;color:#475569;font-family:Arial,Helvetica,sans-serif;\">Below is the complete employee roster fetched from the company API.</p>\n              <table cellpadding=\"0\" cellspacing=\"0\" border=\"0\" width=\"100%\">${cardsRows}</table>\n            </td>\n          </tr>\n          <tr>\n            <td style=\"background:#0f172a;padding:22px 24px;text-align:center;\">\n              <p style=\"margin:0;font-size:13px;line-height:20px;color:#cbd5e1;font-family:Arial,Helvetica,sans-serif;\">Generated automatically by <span style=\"color:#60a5fa;font-weight:600;\">n8n MCP Automation</span></p>\n              <p style=\"margin:8px 0 0;font-size:11px;line-height:16px;color:#64748b;font-family:Arial,Helvetica,sans-serif;\">Confidential · Internal distribution only</p>\n            </td>\n          </tr>\n        </table>\n      </td>\n    </tr>\n  </table>\n</body>\n</html>`;\n\nreturn [{ json: { htmlBody, employeeCount: employees.length } }];",
+        "language": "javaScript",
+        "mode": "runOnceForAllItems"
+      },
+      "position": [
+        480,
+        0
+      ],
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "id": "d2e3f4a5-gmail-send",
+      "name": "Send Email to Faizan",
+      "parameters": {
+        "authentication": "oAuth2",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}",
+        "operation": "send",
+        "resource": "message",
+        "sendTo": "fk5095129@gmail.com",
+        "subject": "Employee Directory Report"
+      },
+      "position": [
+        720,
+        0
+      ],
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "webhookId": "b3ff8f8c-559c-491d-bd6b-c65e36850432"
+    }
+  ],
+  "connections": {
+    "Format Employee Cards": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Send Email to Faizan",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "Get Employees API": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Format Employee Cards",
+            "type": "main"
+          }
+        ]
+      ]
+    },
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "index": 0,
+            "node": "Get Employees API",
+            "type": "main"
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "2c03778f-acc9-4d00-91cf-5795d0d910d8",
+  "tags": [],
+  "createdAt": "2026-06-30T17:11:28.842Z",
+  "updatedAt": "2026-06-30T17:21:47.080Z"
+}

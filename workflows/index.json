@@ -1,0 +1,60 @@
+{
+  "syncedAt": "2026-06-30T17:20:37.590Z",
+  "count": 6,
+  "workflows": [
+    {
+      "id": "B79a8MDtdHhpwOh4",
+      "name": "My workflow",
+      "active": false,
+      "isArchived": true,
+      "nodeCount": 0,
+      "file": "my-workflow_B79a8MDtdHhpwOh4.json",
+      "updatedAt": "2026-06-25T08:15:17.000Z"
+    },
+    {
+      "id": "CFazR4FogU4Q1d9B",
+      "name": "AirTable",
+      "active": true,
+      "isArchived": false,
+      "nodeCount": 7,
+      "file": "airtable_CFazR4FogU4Q1d9B.json",
+      "updatedAt": "2026-06-25T09:38:02.553Z"
+    },
+    {
+      "id": "HC45AyfNkjxB2Dkv",
+      "name": "Send Test Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 2,
+      "file": "send-test-email_HC45AyfNkjxB2Dkv.json",
+      "updatedAt": "2026-06-30T17:09:33.432Z"
+    },
+    {
+      "id": "PCv0r9YQDC5yQncN",
+      "name": "SEND mail to faizan",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "send-mail-to-faizan_PCv0r9YQDC5yQncN.json",
+      "updatedAt": "2026-06-30T17:19:07.801Z"
+    },
+    {
+      "id": "R3AwOztRwzZ0tytu",
+      "name": "Chile Gasoline Prices Scraper",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 5,
+      "file": "chile-gasoline-prices-scraper_R3AwOztRwzZ0tytu.json",
+      "updatedAt": "2026-06-30T16:46:42.962Z"
+    },
+    {
+      "id": "cpQAnJrDwXBTB6wP",
+      "name": "Website Status Monitor (Every 5 Min)",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 5,
+      "file": "website-status-monitor-every-5-min_cpQAnJrDwXBTB6wP.json",
+      "updatedAt": "2026-06-25T09:31:08.523Z"
+    }
+  ]
+}
