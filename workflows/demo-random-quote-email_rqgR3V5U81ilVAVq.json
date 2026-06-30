@@ -1,0 +1,128 @@
+{
+  "id": "rqgR3V5U81ilVAVq",
+  "name": "Demo: Random Quote Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-quote-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-quote-2",
+      "name": "Fetch Random Quote",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://zenquotes.io/api/random",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "demo-quote-3",
+      "name": "Format Quote Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json;\nconst quote = Array.isArray(raw) ? raw[0] : raw;\nconst content = quote.content || quote.q || 'Stay curious and keep building.';\nconst author = quote.author || quote.a || 'Unknown';\nconst tags = quote.tags || ['inspiration', 'wisdom'];\nconst today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });\n\nconst htmlBody = `<!DOCTYPE html>\n<html><body style=\"margin:0;padding:0;background:#f0f4ff;font-family:Arial,Helvetica,sans-serif;\">\n<table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"background:#f0f4ff;padding:40px 16px;\"><tr><td align=\"center\">\n<table width=\"560\" cellpadding=\"0\" cellspacing=\"0\" style=\"max-width:560px;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 8px 32px rgba(37,99,235,0.12);\">\n<tr><td style=\"background:linear-gradient(135deg,#2563eb,#7c3aed);padding:32px;text-align:center;\">\n<p style=\"margin:0;font-size:11px;color:#dbeafe;letter-spacing:2px;text-transform:uppercase;\">Daily Inspiration</p>\n<h1 style=\"margin:12px 0 0;font-size:26px;color:#fff;font-weight:700;\">Your Quote of the Day</h1>\n<p style=\"margin:8px 0 0;font-size:13px;color:#dbeafe;\">${today}</p>\n</td></tr>\n<tr><td style=\"padding:36px 32px;\">\n<p style=\"margin:0;font-size:22px;line-height:1.6;color:#1e293b;font-style:italic;\">\"${content}\"</p>\n<p style=\"margin:24px 0 0;font-size:15px;color:#64748b;font-weight:600;\">— ${author}</p>\n<table width=\"100%\" style=\"margin-top:28px;background:#f8fafc;border-radius:10px;\"><tr><td style=\"padding:14px 16px;\">\n<p style=\"margin:0;font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;\">Tags</p>\n<p style=\"margin:6px 0 0;font-size:13px;color:#475569;\">${tags.join(' · ')}</p>\n</td></tr></table>\n</td></tr>\n<tr><td style=\"background:#0f172a;padding:20px;text-align:center;\">\n<p style=\"margin:0;font-size:12px;color:#94a3b8;\">Sent via <span style=\"color:#60a5fa;\">n8n Demo Workflow</span></p>\n</td></tr>\n</table></td></tr></table></body></html>`;\n\nreturn [{ json: { htmlBody, subject: `Daily Quote — ${author}` } }];"
+      }
+    },
+    {
+      "id": "demo-quote-4",
+      "name": "Send Quote Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "f84c9f9a-7339-49b9-8b7c-71b41ecc9f8c"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Random Quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Random Quote": {
+      "main": [
+        [
+          {
+            "node": "Format Quote Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Quote Email": {
+      "main": [
+        [
+          {
+            "node": "Send Quote Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "2df52a71-7a6a-4648-acaa-180837615978",
+  "tags": [],
+  "createdAt": "2026-06-30T17:27:14.237Z",
+  "updatedAt": "2026-06-30T17:30:14.413Z"
+}

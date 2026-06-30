@@ -1,0 +1,282 @@
+{
+  "id": "ai4zCcf9RnsLA2a7",
+  "name": "Demo: AI Support Ticket System",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "ai-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo/support",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "demo-ai-support-webhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "ai-2",
+      "name": "Normalize Ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst ticket = {\n  ticket_id: 'TKT-' + Date.now().toString(36).toUpperCase(),\n  name: (body.name || 'Customer').trim(),\n  email: (body.email || 'customer@example.com').trim(),\n  subject: (body.subject || 'Support Request').trim(),\n  message: (body.message || 'No details provided').trim(),\n  received_at: new Date().toISOString()\n};\nreturn [{ json: ticket }];"
+      }
+    },
+    {
+      "id": "ai-3",
+      "name": "AI Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        500,
+        0
+      ],
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert customer support AI. Analyze this ticket and respond EXACTLY in this format (no extra text):\n\nURGENCY: [low/medium/high]\nCATEGORY: [billing/technical/account/general]\nCUSTOMER_REPLY: [A professional, empathetic 2-3 sentence reply to the customer]\nINTERNAL: [Brief internal notes for the support team]\n\n--- TICKET ---\nTicket ID: {{ $json.ticket_id }}\nName: {{ $json.name }}\nEmail: {{ $json.email }}\nSubject: {{ $json.subject }}\nMessage: {{ $json.message }}",
+        "options": {
+          "systemMessage": "You are a professional support agent. Always follow the exact output format requested. Be empathetic and solution-oriented."
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "ai-4",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        500,
+        220
+      ],
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KzStrYiVHYHfVTF3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "ai-5",
+      "name": "Parse AI Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const ticket = $('Normalize Ticket').first().json;\nconst aiText = $input.first().json.output || $input.first().json.text || '';\n\nconst extract = (key) => {\n  const match = aiText.match(new RegExp(key + ':\\\\s*(.+?)(?=\\\\n[A-Z_]+:|$)', 's'));\n  return match ? match[1].trim() : '';\n};\n\nconst urgency = extract('URGENCY').toLowerCase() || 'medium';\nconst category = extract('CATEGORY') || 'general';\nconst customerReply = extract('CUSTOMER_REPLY') || 'Thank you for contacting us. We are reviewing your request.';\nconst internal = extract('INTERNAL') || 'AI analysis complete.';\n\nconst urgencyColor = urgency === 'high' ? '#dc2626' : urgency === 'medium' ? '#f59e0b' : '#16a34a';\n\nconst customerHtml = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;background:#f8fafc;padding:24px;\"><table width=\"560\" align=\"center\" style=\"background:#fff;border-radius:12px;border:1px solid #e2e8f0;\"><tr><td style=\"padding:28px;\"><p style=\"margin:0 0 4px;color:#64748b;font-size:13px;\">Re: ${ticket.subject}</p><p style=\"margin:0 0 16px;color:#94a3b8;font-size:12px;\">Ticket ${ticket.ticket_id}</p><p style=\"margin:0 0 8px;font-size:15px;color:#1e293b;\">Hi ${ticket.name},</p><p style=\"margin:0;font-size:15px;line-height:1.7;color:#334155;\">${customerReply}</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:24px 0;\"/><p style=\"margin:0;font-size:12px;color:#94a3b8;\">Support Team · Powered by n8n AI</p></td></tr></table></body></html>`;\n\nconst internalHtml = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;background:#fef2f2;padding:24px;\"><table width=\"560\" align=\"center\" style=\"background:#fff;border-radius:12px;border:2px solid ${urgencyColor};\"><tr><td style=\"background:${urgencyColor};padding:16px;\"><h2 style=\"margin:0;color:#fff;font-size:18px;\">🎫 ${urgency === 'high' ? '🚨 URGENT' : ''} Support Ticket ${ticket.ticket_id}</h2></td></tr><tr><td style=\"padding:24px;\"><p><strong>From:</strong> ${ticket.name} &lt;${ticket.email}&gt;</p><p><strong>Subject:</strong> ${ticket.subject}</p><p><strong>Urgency:</strong> <span style=\"color:${urgencyColor};font-weight:700;text-transform:uppercase;\">${urgency}</span></p><p><strong>Category:</strong> ${category}</p><p><strong>Message:</strong> ${ticket.message}</p><hr/><p><strong>AI Internal Notes:</strong> ${internal}</p><p><strong>AI Customer Reply Sent:</strong> ${customerReply}</p></td></tr></table></body></html>`;\n\nreturn [{ json: { ...ticket, urgency, category, customerReply, internal, customerHtml, internalHtml, aiRaw: aiText } }];"
+      }
+    },
+    {
+      "id": "ai-7a",
+      "name": "Send Customer Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        -80
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Re: {{ $json.subject }} [{{ $json.ticket_id }}]",
+        "emailType": "html",
+        "message": "={{ $json.customerHtml }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "4c06153d-824a-4071-91ad-12b356feb793"
+    },
+    {
+      "id": "ai-7b",
+      "name": "Send Internal Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        80
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "=[{{ $('Parse AI Response').first().json.urgency.toUpperCase() }}] {{ $('Parse AI Response').first().json.ticket_id }}: {{ $('Parse AI Response').first().json.subject }}",
+        "emailType": "html",
+        "message": "={{ $('Parse AI Response').first().json.internalHtml }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "8dff4c87-9e48-416b-82f9-dc16283ab6e2"
+    },
+    {
+      "id": "ai-8",
+      "name": "Build API Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const t = $('Parse AI Response').first().json;\nreturn [{ json: {\n  success: true,\n  ticket_id: t.ticket_id,\n  urgency: t.urgency,\n  category: t.category,\n  status: 'processed',\n  customer_reply_sent: true,\n  internal_alert_sent: true,\n  message: `Ticket ${t.ticket_id} processed by AI. Customer reply sent to ${t.email}.`\n}}];"
+      }
+    },
+    {
+      "id": "ai-9",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1680,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 201
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Ticket": {
+      "main": [
+        [
+          {
+            "node": "AI Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Support Agent": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Response": {
+      "main": [
+        [
+          {
+            "node": "Send Customer Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Customer Reply": {
+      "main": [
+        [
+          {
+            "node": "Send Internal Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Internal Report": {
+      "main": [
+        [
+          {
+            "node": "Build API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build API Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "a973c6fb-c8a9-475c-b980-68c879134238",
+  "tags": [],
+  "createdAt": "2026-06-30T17:36:16.203Z",
+  "updatedAt": "2026-06-30T17:51:29.700Z"
+}

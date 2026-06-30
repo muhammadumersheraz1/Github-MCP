@@ -1,7 +1,52 @@
 {
-  "syncedAt": "2026-06-30T17:20:37.590Z",
-  "count": 6,
+  "syncedAt": "2026-06-30T18:00:02.152Z",
+  "count": 23,
   "workflows": [
+    {
+      "id": "0TR11t6x0QyCPlSP",
+      "name": "Demo: Contact Form Webhook",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 3,
+      "file": "demo-contact-form-webhook_0TR11t6x0QyCPlSP.json",
+      "updatedAt": "2026-06-30T17:33:33.595Z"
+    },
+    {
+      "id": "3O8fcYBTXVdfhYgg",
+      "name": "Demo: Lead Scoring Pipeline",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 9,
+      "file": "demo-lead-scoring-pipeline_3O8fcYBTXVdfhYgg.json",
+      "updatedAt": "2026-06-30T17:36:59.152Z"
+    },
+    {
+      "id": "6RscgjkVA8h36qN1",
+      "name": "Demo: Webhook Password Generator",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 3,
+      "file": "demo-webhook-password-generator_6RscgjkVA8h36qN1.json",
+      "updatedAt": "2026-06-30T17:33:32.744Z"
+    },
+    {
+      "id": "6um2rqHKllyzrVcR",
+      "name": "Demo: Cat Fact Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-cat-fact-email_6um2rqHKllyzrVcR.json",
+      "updatedAt": "2026-06-30T17:33:34.406Z"
+    },
+    {
+      "id": "9TwPRKy6p2YKQKza",
+      "name": "Demo: Weather Report Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-weather-report-email_9TwPRKy6p2YKQKza.json",
+      "updatedAt": "2026-06-30T17:33:28.289Z"
+    },
     {
       "id": "B79a8MDtdHhpwOh4",
       "name": "My workflow",
@@ -30,13 +75,40 @@
       "updatedAt": "2026-06-30T17:09:33.432Z"
     },
     {
+      "id": "Oqs5RrWrVzJbigrf",
+      "name": "Demo: Crypto Price Alert Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-crypto-price-alert-email_Oqs5RrWrVzJbigrf.json",
+      "updatedAt": "2026-06-30T17:33:29.446Z"
+    },
+    {
       "id": "PCv0r9YQDC5yQncN",
       "name": "SEND mail to faizan",
       "active": false,
       "isArchived": false,
       "nodeCount": 4,
       "file": "send-mail-to-faizan_PCv0r9YQDC5yQncN.json",
-      "updatedAt": "2026-06-30T17:19:07.801Z"
+      "updatedAt": "2026-06-30T17:23:24.162Z"
+    },
+    {
+      "id": "QktIK8PcV2ev9t2l",
+      "name": "Demo: Multi-Site Health Monitor",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 6,
+      "file": "demo-multi-site-health-monitor_QktIK8PcV2ev9t2l.json",
+      "updatedAt": "2026-06-30T17:38:56.191Z"
+    },
+    {
+      "id": "R2uom4lFvdsrdzAY",
+      "name": "Demo: GitHub Profile Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-github-profile-email_R2uom4lFvdsrdzAY.json",
+      "updatedAt": "2026-06-30T17:27:15.086Z"
     },
     {
       "id": "R3AwOztRwzZ0tytu",
@@ -48,6 +120,24 @@
       "updatedAt": "2026-06-30T16:46:42.962Z"
     },
     {
+      "id": "VlFVYvKufultDwQv",
+      "name": "Demo: Executive Dashboard Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 6,
+      "file": "demo-executive-dashboard-email_VlFVYvKufultDwQv.json",
+      "updatedAt": "2026-06-30T17:36:15.388Z"
+    },
+    {
+      "id": "ai4zCcf9RnsLA2a7",
+      "name": "Demo: AI Support Ticket System",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 9,
+      "file": "demo-ai-support-ticket-system_ai4zCcf9RnsLA2a7.json",
+      "updatedAt": "2026-06-30T17:51:29.700Z"
+    },
+    {
       "id": "cpQAnJrDwXBTB6wP",
       "name": "Website Status Monitor (Every 5 Min)",
       "active": false,
@@ -55,6 +145,69 @@
       "nodeCount": 5,
       "file": "website-status-monitor-every-5-min_cpQAnJrDwXBTB6wP.json",
       "updatedAt": "2026-06-25T09:31:08.523Z"
+    },
+    {
+      "id": "dGyuXJeJ8IrMdKAl",
+      "name": "Demo: User Profile Card Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-user-profile-card-email_dGyuXJeJ8IrMdKAl.json",
+      "updatedAt": "2026-06-30T17:33:31.914Z"
+    },
+    {
+      "id": "eN0sLyoRnluMrtFx",
+      "name": "Demo: NASA Space Photo Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-nasa-space-photo-email_eN0sLyoRnluMrtFx.json",
+      "updatedAt": "2026-06-30T17:33:35.244Z"
+    },
+    {
+      "id": "gYQImjjfrRcdbz6z",
+      "name": "Demo: Daily Joke Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-daily-joke-email_gYQImjjfrRcdbz6z.json",
+      "updatedAt": "2026-06-30T17:33:30.249Z"
+    },
+    {
+      "id": "kpWtkfbKJxAQiTPN",
+      "name": "Demo: Webhook Greeting API",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 3,
+      "file": "demo-webhook-greeting-api_kpWtkfbKJxAQiTPN.json",
+      "updatedAt": "2026-06-30T17:27:13.367Z"
+    },
+    {
+      "id": "pBXelAUioCkOnym1",
+      "name": "Contact Form Intake",
+      "active": true,
+      "isArchived": false,
+      "nodeCount": 12,
+      "file": "contact-form-intake_pBXelAUioCkOnym1.json",
+      "updatedAt": "2026-06-30T17:59:58.622Z"
+    },
+    {
+      "id": "rqgR3V5U81ilVAVq",
+      "name": "Demo: Random Quote Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-random-quote-email_rqgR3V5U81ilVAVq.json",
+      "updatedAt": "2026-06-30T17:30:14.413Z"
+    },
+    {
+      "id": "x7YBt9xChyTRXLok",
+      "name": "Demo: Country Facts Email",
+      "active": false,
+      "isArchived": false,
+      "nodeCount": 4,
+      "file": "demo-country-facts-email_x7YBt9xChyTRXLok.json",
+      "updatedAt": "2026-06-30T17:33:31.079Z"
     }
   ]
 }

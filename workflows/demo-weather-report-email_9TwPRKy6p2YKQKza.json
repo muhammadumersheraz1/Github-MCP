@@ -1,0 +1,128 @@
+{
+  "id": "9TwPRKy6p2YKQKza",
+  "name": "Demo: Weather Report Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-weather-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-weather-2",
+      "name": "Fetch Weather Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=25.2048&longitude=55.2708&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code&timezone=Asia/Dubai",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "demo-weather-3",
+      "name": "Format Weather Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const d = $input.first().json;\nconst c = d.current || {};\nconst codes = {0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Foggy',61:'Light rain',80:'Rain showers',95:'Thunderstorm'};\nconst condition = codes[c.weather_code] || 'Variable';\nconst today = new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#e0f2fe;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:32px 16px;\"><tr><td align=\"center\"><table width=\"520\" style=\"background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08);\"><tr><td style=\"background:linear-gradient(135deg,#0284c7,#0ea5e9);padding:28px;text-align:center;\"><p style=\"margin:0;color:#bae6fd;font-size:11px;letter-spacing:2px;text-transform:uppercase;\">Weather Report</p><h1 style=\"margin:8px 0 0;color:#fff;font-size:28px;\">Dubai, UAE</h1><p style=\"margin:6px 0 0;color:#e0f2fe;font-size:13px;\">${today}</p></td></tr><tr><td style=\"padding:28px;text-align:center;\"><p style=\"margin:0;font-size:56px;font-weight:700;color:#0c4a6e;\">${c.temperature_2m}°C</p><p style=\"margin:8px 0 24px;color:#64748b;font-size:16px;\">${condition}</p><table width=\"100%\"><tr><td style=\"padding:14px;background:#f0f9ff;border-radius:10px;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Humidity</p><p style=\"margin:4px 0 0;font-size:20px;font-weight:700;color:#0369a1;\">${c.relative_humidity_2m}%</p></td><td width=\"12\"></td><td style=\"padding:14px;background:#f0f9ff;border-radius:10px;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Wind</p><p style=\"margin:4px 0 0;font-size:20px;font-weight:700;color:#0369a1;\">${c.wind_speed_10m} km/h</p></td></tr></table></td></tr><tr><td style=\"background:#0f172a;padding:16px;text-align:center;\"><p style=\"margin:0;font-size:12px;color:#94a3b8;\">Powered by Open-Meteo API · n8n Demo</p></td></tr></table></td></tr></table></body></html>`;\nreturn [{json:{htmlBody,subject:`Weather Report: Dubai ${c.temperature_2m}°C`}}];"
+      }
+    },
+    {
+      "id": "demo-weather-4",
+      "name": "Send Weather Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "b9fedf10-a3a1-4dc0-bf8d-611bd6c69290"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Weather Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Weather Data": {
+      "main": [
+        [
+          {
+            "node": "Format Weather Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Weather Email": {
+      "main": [
+        [
+          {
+            "node": "Send Weather Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "a85357f3-3c54-4336-a74e-7dabb5a56dfe",
+  "tags": [],
+  "createdAt": "2026-06-30T17:33:28.289Z",
+  "updatedAt": "2026-06-30T17:33:28.289Z"
+}

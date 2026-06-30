@@ -1,14 +1,15 @@
 {
+  "__setup": "Copy this file to mcp.json in the same folder, then replace the placeholder values below.",
   "mcpServers": {
     "n8n-mcp": {
-      "command": "/opt/homebrew/bin/npx",
+      "command": "npx",
       "args": ["-y", "n8n-mcp"],
       "env": {
         "MCP_MODE": "stdio",
         "LOG_LEVEL": "error",
         "DISABLE_CONSOLE_OUTPUT": "true",
         "N8N_API_URL": "https://your-n8n-instance.com",
-        "N8N_API_KEY": "your-api-key"
+        "N8N_API_KEY": "your-n8n-api-key"
       }
     }
   }

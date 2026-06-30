@@ -1,0 +1,128 @@
+{
+  "id": "dGyuXJeJ8IrMdKAl",
+  "name": "Demo: User Profile Card Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-user-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-user-2",
+      "name": "Fetch User Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://jsonplaceholder.typicode.com/users/1",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "demo-user-3",
+      "name": "Format User Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const u = $input.first().json;\nconst addr = u.address || {};\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#f5f3ff;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:32px 16px;\"><tr><td align=\"center\"><table width=\"520\" style=\"background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e9d5ff;\"><tr><td style=\"background:linear-gradient(135deg,#7c3aed,#a855f7);padding:28px;\"><p style=\"margin:0;color:#ede9fe;font-size:11px;letter-spacing:2px;text-transform:uppercase;\">CRM Contact Card</p><h1 style=\"margin:8px 0 0;color:#fff;font-size:24px;\">${u.name}</h1><p style=\"margin:4px 0 0;color:#ddd6fe;font-size:14px;\">@${u.username} · ${u.company?.name||''}</p></td></tr><tr><td style=\"padding:24px 28px;\"><p style=\"margin:0 0 6px;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Email</p><p style=\"margin:0 0 16px;font-size:15px;color:#1e293b;\">${u.email}</p><p style=\"margin:0 0 6px;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Phone</p><p style=\"margin:0 0 16px;font-size:15px;color:#1e293b;\">${u.phone}</p><p style=\"margin:0 0 6px;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Address</p><p style=\"margin:0 0 16px;font-size:15px;color:#1e293b;\">${addr.street}, ${addr.city} ${addr.zipcode}</p><p style=\"margin:0 0 6px;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Website</p><p style=\"margin:0;font-size:15px;color:#7c3aed;\">${u.website}</p></td></tr><tr><td style=\"background:#faf5ff;padding:14px;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#a78bfa;\">JSONPlaceholder API · n8n Demo</p></td></tr></table></td></tr></table></body></html>`;\nreturn [{json:{htmlBody,subject:`Contact Card: ${u.name}`}}];"
+      }
+    },
+    {
+      "id": "demo-user-4",
+      "name": "Send User Card Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "16d40fe9-7a11-4885-9073-bfd0b488b536"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch User Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch User Data": {
+      "main": [
+        [
+          {
+            "node": "Format User Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format User Card": {
+      "main": [
+        [
+          {
+            "node": "Send User Card Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "c664c91d-a790-451e-8f1b-41e305a9b738",
+  "tags": [],
+  "createdAt": "2026-06-30T17:33:31.914Z",
+  "updatedAt": "2026-06-30T17:33:31.914Z"
+}

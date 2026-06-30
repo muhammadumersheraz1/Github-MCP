@@ -67,7 +67,7 @@
         "message": "={{ $json.htmlBody }}",
         "operation": "send",
         "resource": "message",
-        "sendTo": "fk5095129@gmail.com",
+        "sendTo": "muhammadumersheraz@gmail.com",
         "subject": "Employee Directory Report"
       },
       "position": [
@@ -120,8 +120,8 @@
   "staticData": null,
   "meta": null,
   "pinData": null,
-  "versionId": "2c03778f-acc9-4d00-91cf-5795d0d910d8",
+  "versionId": "fed3a458-6c9c-4844-ba37-2c8bf84fbed1",
   "tags": [],
   "createdAt": "2026-06-30T17:11:28.842Z",
-  "updatedAt": "2026-06-30T17:21:47.080Z"
+  "updatedAt": "2026-06-30T17:23:24.162Z"
 }

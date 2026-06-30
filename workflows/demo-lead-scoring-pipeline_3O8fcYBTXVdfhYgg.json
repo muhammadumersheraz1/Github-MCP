@@ -1,0 +1,294 @@
+{
+  "id": "3O8fcYBTXVdfhYgg",
+  "name": "Demo: Lead Scoring Pipeline",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "lead-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo/lead",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "demo-lead-webhook",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "lead-2",
+      "name": "Score Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst name = (body.name || 'Unknown').trim();\nconst email = (body.email || '').trim().toLowerCase();\nconst company = (body.company || '').trim();\nconst budget = (body.budget || '').toLowerCase();\nconst message = (body.message || '').trim();\n\nlet score = 0;\nconst reasons = [];\n\nif (email.includes('@gmail.') || email.includes('@yahoo.')) { score += 10; reasons.push('Consumer email domain'); }\nelse if (email.includes('.')) { score += 25; reasons.push('Business email domain'); }\n\nif (company.length > 2) { score += 20; reasons.push('Company provided'); }\nif (budget.includes('enterprise') || budget.includes('10000') || budget.includes('10k')) { score += 30; reasons.push('High budget signal'); }\nelse if (budget.includes('5000') || budget.includes('5k')) { score += 20; reasons.push('Mid budget signal'); }\nelse if (budget) { score += 10; reasons.push('Budget mentioned'); }\n\nif (message.length > 120) { score += 15; reasons.push('Detailed message'); }\nif (/urgent|asap|immediately|demo/i.test(message)) { score += 10; reasons.push('Urgency keywords'); }\n\nconst tier = score >= 70 ? 'hot' : score >= 40 ? 'warm' : 'cold';\n\nreturn [{ json: { name, email, company, budget, message, score, tier, reasons, scored_at: new Date().toISOString() } }];"
+      }
+    },
+    {
+      "id": "lead-3",
+      "name": "Hot Lead?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "score-check",
+              "leftValue": "={{ $json.score }}",
+              "rightValue": 70,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "lead-4a",
+      "name": "Format VIP Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        -120
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const l = $input.first().json;\nconst htmlBody = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;background:#fef2f2;padding:24px;\"><table width=\"560\" align=\"center\" style=\"background:#fff;border-radius:12px;border:2px solid #ef4444;\"><tr><td style=\"background:#dc2626;padding:20px;\"><h2 style=\"margin:0;color:#fff;\">🔥 HOT LEAD ALERT — Score ${l.score}/100</h2></td></tr><tr><td style=\"padding:24px;\"><p><strong>Name:</strong> ${l.name}</p><p><strong>Email:</strong> ${l.email}</p><p><strong>Company:</strong> ${l.company || 'N/A'}</p><p><strong>Budget:</strong> ${l.budget || 'N/A'}</p><p><strong>Message:</strong> ${l.message}</p><hr/><p><strong>Scoring reasons:</strong></p><ul>${l.reasons.map(r=>`<li>${r}</li>`).join('')}</ul><p style=\"color:#dc2626;font-weight:700;\">⚡ Action: Contact within 1 hour</p></td></tr></table></body></html>`;\nreturn [{ json: { name: l.name, email: l.email, company: l.company, budget: l.budget, message: l.message, score: l.score, tier: l.tier, reasons: l.reasons, htmlBody, subject: `🔥 HOT LEAD: ${l.name} (${l.score}/100)`, route: 'vip' } }];"
+      }
+    },
+    {
+      "id": "lead-4b",
+      "name": "Format Nurture Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        120
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const l = $input.first().json;\nconst htmlBody = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;background:#f0fdf4;padding:24px;\"><table width=\"560\" align=\"center\" style=\"background:#fff;border-radius:12px;border:1px solid #86efac;\"><tr><td style=\"background:#16a34a;padding:20px;\"><h2 style=\"margin:0;color:#fff;\">📋 New Lead — Score ${l.score}/100 (${l.tier})</h2></td></tr><tr><td style=\"padding:24px;\"><p><strong>Name:</strong> ${l.name}</p><p><strong>Email:</strong> ${l.email}</p><p><strong>Company:</strong> ${l.company || 'N/A'}</p><p><strong>Budget:</strong> ${l.budget || 'N/A'}</p><p><strong>Message:</strong> ${l.message}</p><p style=\"color:#16a34a;\">Add to nurture sequence — follow up within 48h</p></td></tr></table></body></html>`;\nreturn [{ json: { name: l.name, email: l.email, company: l.company, budget: l.budget, message: l.message, score: l.score, tier: l.tier, reasons: l.reasons, htmlBody, subject: `New Lead: ${l.name} (${l.tier}, ${l.score}/100)`, route: 'nurture' } }];"
+      }
+    },
+    {
+      "id": "lead-5a",
+      "name": "Send VIP Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        -120
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "b19f78c5-d749-41a6-9d31-d8c788c3d678"
+    },
+    {
+      "id": "lead-5b",
+      "name": "Send Nurture Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        120
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "d3bca8ca-8728-4bbb-a486-6aa4804c96ce"
+    },
+    {
+      "id": "lead-6",
+      "name": "Build API Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const l = $input.first().json;\nreturn [{ json: {\n  success: true,\n  lead_id: 'LEAD-' + Date.now().toString(36).toUpperCase(),\n  name: l.name,\n  score: l.score,\n  tier: l.tier,\n  route: l.route,\n  message: l.tier === 'hot' ? 'VIP sales alert sent!' : 'Lead added to nurture queue.',\n  reasons: l.reasons\n}}];"
+      }
+    },
+    {
+      "id": "lead-7",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1440,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 201
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Hot Lead?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hot Lead?": {
+      "main": [
+        [
+          {
+            "node": "Format VIP Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Nurture Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format VIP Email": {
+      "main": [
+        [
+          {
+            "node": "Send VIP Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Nurture Email": {
+      "main": [
+        [
+          {
+            "node": "Send Nurture Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send VIP Alert": {
+      "main": [
+        [
+          {
+            "node": "Build API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Nurture Alert": {
+      "main": [
+        [
+          {
+            "node": "Build API Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build API Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "f2837ba2-23c0-4bc4-827a-3843f29d47af",
+  "tags": [],
+  "createdAt": "2026-06-30T17:36:13.669Z",
+  "updatedAt": "2026-06-30T17:36:59.152Z"
+}

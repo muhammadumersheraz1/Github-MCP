@@ -1,0 +1,176 @@
+{
+  "id": "QktIK8PcV2ev9t2l",
+  "name": "Demo: Multi-Site Health Monitor",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "health-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sites = [\n  { name: 'Google', url: 'https://www.google.com' },\n  { name: 'GitHub', url: 'https://github.com' },\n  { name: 'n8n', url: 'https://n8n.io' },\n  { name: 'OpenAI', url: 'https://openai.com' },\n  { name: 'Dubai Lottery', url: 'https://dubaibiglottery.com' }\n];\nreturn sites.map(s => ({ json: s }));"
+      },
+      "id": "health-2",
+      "name": "Site List",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.url }}",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "health-3",
+      "name": "Check Each Site",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        448,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const site = $('Site List').item.json;\nconst statusCode = $json.statusCode || 0;\nconst responseTime = $json.headers?.['x-response-time'] || 'N/A';\nconst ok = statusCode >= 200 && statusCode < 400;\nreturn { json: {\n  name: site.name,\n  url: site.url,\n  statusCode: statusCode || 'TIMEOUT',\n  status: ok ? 'UP' : 'DOWN',\n  color: ok ? '#059669' : '#dc2626',\n  icon: ok ? '✅' : '❌'\n}};"
+      },
+      "id": "health-4",
+      "name": "Evaluate Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all().map(i => i.json);\nconst up = results.filter(r => r.status === 'UP').length;\nconst down = results.length - up;\nconst health = down === 0 ? 'ALL SYSTEMS OPERATIONAL' : `${down} SITE(S) DOWN`;\nconst bannerColor = down === 0 ? '#059669' : '#dc2626';\nconst rows = results.map(r => `<tr><td style=\"padding:12px 16px;border-bottom:1px solid #e2e8f0;\">${r.icon} <strong>${r.name}</strong></td><td style=\"padding:12px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;font-size:13px;\">${r.url}</td><td style=\"padding:12px 16px;border-bottom:1px solid #e2e8f0;\"><span style=\"background:${r.color};color:#fff;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700;\">${r.status} (${r.statusCode})</span></td></tr>`).join('');\nconst now = new Date().toLocaleString('en-US', { timeZone: 'Asia/Dubai' });\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#f1f5f9;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:32px 16px;\"><tr><td align=\"center\"><table width=\"600\" style=\"background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,0.08);\"><tr><td style=\"background:${bannerColor};padding:24px;text-align:center;\"><h1 style=\"margin:0;color:#fff;font-size:22px;\">${health}</h1><p style=\"margin:6px 0 0;color:rgba(255,255,255,0.85);font-size:13px;\">${up}/${results.length} sites up · ${now}</p></td></tr><tr><td style=\"padding:0;\"><table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\"><tr style=\"background:#f8fafc;\"><th style=\"padding:10px 16px;text-align:left;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Site</th><th style=\"padding:10px 16px;text-align:left;font-size:11px;color:#94a3b8;text-transform:uppercase;\">URL</th><th style=\"padding:10px 16px;text-align:left;font-size:11px;color:#94a3b8;text-transform:uppercase;\">Status</th></tr>${rows}</table></td></tr></table></td></tr></table></body></html>`;\nreturn [{ json: { htmlBody, subject: `Health Monitor: ${up}/${results.length} sites up`, up, down, total: results.length } }];"
+      },
+      "id": "health-5",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.htmlBody }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "health-6",
+      "name": "Send Health Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        0
+      ],
+      "webhookId": "9a223767-6bd3-4c03-a602-9260be3fb4db",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Site List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Site List": {
+      "main": [
+        [
+          {
+            "node": "Check Each Site",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Each Site": {
+      "main": [
+        [
+          {
+            "node": "Evaluate Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Evaluate Status": {
+      "main": [
+        [
+          {
+            "node": "Build Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Report": {
+      "main": [
+        [
+          {
+            "node": "Send Health Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "608d8db8-06ff-46ef-bcac-0d1e61358af0",
+  "tags": [],
+  "createdAt": "2026-06-30T17:36:14.537Z",
+  "updatedAt": "2026-06-30T17:38:56.191Z"
+}

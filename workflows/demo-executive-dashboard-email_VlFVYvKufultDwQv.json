@@ -1,0 +1,196 @@
+{
+  "id": "VlFVYvKufultDwQv",
+  "name": "Demo: Executive Dashboard Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "dash-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "dash-2",
+      "name": "Fetch Weather",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        220,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=25.2048&longitude=55.2708&current=temperature_2m,weather_code&timezone=Asia/Dubai",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dash-3",
+      "name": "Fetch Crypto",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        440,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dash-4",
+      "name": "Fetch Market News",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        660,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://official-joke-api.appspot.com/random_joke",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "dash-5",
+      "name": "Build Executive Dashboard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const weather = $('Fetch Weather').first().json;\nconst crypto = $('Fetch Crypto').first().json;\nconst joke = $('Fetch Market News').first().json;\nconst temp = weather.current?.temperature_2m || 'N/A';\nconst btc = crypto.bitcoin || {};\nconst eth = crypto.ethereum || {};\nconst now = new Date().toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Dubai' });\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#0f172a;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:32px 16px;\"><tr><td align=\"center\"><table width=\"620\" style=\"background:#1e293b;border-radius:16px;overflow:hidden;border:1px solid #334155;\"><tr><td style=\"padding:28px 32px;border-bottom:1px solid #334155;\"><p style=\"margin:0;color:#64748b;font-size:11px;letter-spacing:2px;text-transform:uppercase;\">Executive Briefing</p><h1 style=\"margin:8px 0 0;color:#f8fafc;font-size:26px;\">Morning Dashboard</h1><p style=\"margin:6px 0 0;color:#94a3b8;font-size:13px;\">${now} · Dubai</p></td></tr><tr><td style=\"padding:24px 32px;\"><table width=\"100%\"><tr><td width=\"32%\" style=\"padding:16px;background:#0f172a;border-radius:12px;text-align:center;border:1px solid #334155;\"><p style=\"margin:0;font-size:11px;color:#64748b;text-transform:uppercase;\">🌤 Weather</p><p style=\"margin:8px 0 0;font-size:28px;font-weight:700;color:#38bdf8;\">${temp}°C</p><p style=\"margin:4px 0 0;font-size:12px;color:#94a3b8;\">Dubai</p></td><td width=\"2%\"></td><td width=\"32%\" style=\"padding:16px;background:#0f172a;border-radius:12px;text-align:center;border:1px solid #334155;\"><p style=\"margin:0;font-size:11px;color:#64748b;text-transform:uppercase;\">₿ Bitcoin</p><p style=\"margin:8px 0 0;font-size:22px;font-weight:700;color:#f7931a;\">$${(btc.usd||0).toLocaleString()}</p><p style=\"margin:4px 0 0;font-size:12px;color:${(btc.usd_24h_change||0)>=0?'#4ade80':'#f87171'};\">${(btc.usd_24h_change||0).toFixed(2)}% 24h</p></td><td width=\"2%\"></td><td width=\"32%\" style=\"padding:16px;background:#0f172a;border-radius:12px;text-align:center;border:1px solid #334155;\"><p style=\"margin:0;font-size:11px;color:#64748b;text-transform:uppercase;\">Ξ Ethereum</p><p style=\"margin:8px 0 0;font-size:22px;font-weight:700;color:#627eea;\">$${(eth.usd||0).toLocaleString()}</p><p style=\"margin:4px 0 0;font-size:12px;color:${(eth.usd_24h_change||0)>=0?'#4ade80':'#f87171'};\">${(eth.usd_24h_change||0).toFixed(2)}% 24h</p></td></tr></table><table width=\"100%\" style=\"margin-top:20px;background:#0f172a;border-radius:12px;border:1px solid #334155;\"><tr><td style=\"padding:20px;\"><p style=\"margin:0 0 8px;font-size:11px;color:#64748b;text-transform:uppercase;\">💡 Team Morale Boost</p><p style=\"margin:0;font-size:15px;color:#e2e8f0;font-style:italic;\">\"${joke.setup}\"</p><p style=\"margin:8px 0 0;font-size:14px;color:#a78bfa;font-weight:600;\">— ${joke.punchline}</p></td></tr></table></td></tr><tr><td style=\"padding:16px 32px;border-top:1px solid #334155;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#475569;\">3 APIs · 1 automated report · n8n Intermediate Demo</p></td></tr></table></td></tr></table></body></html>`;\nreturn [{ json: { htmlBody, subject: `Executive Dashboard — ${now.split(',')[0]}` } }];"
+      }
+    },
+    {
+      "id": "dash-6",
+      "name": "Send Dashboard Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "baa7ba7f-16c8-4150-97d7-e6efdf53f947"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Weather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Weather": {
+      "main": [
+        [
+          {
+            "node": "Fetch Crypto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Crypto": {
+      "main": [
+        [
+          {
+            "node": "Fetch Market News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Market News": {
+      "main": [
+        [
+          {
+            "node": "Build Executive Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Executive Dashboard": {
+      "main": [
+        [
+          {
+            "node": "Send Dashboard Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "068e78aa-f7bb-4199-b1ad-998fa1f33b3a",
+  "tags": [],
+  "createdAt": "2026-06-30T17:36:15.388Z",
+  "updatedAt": "2026-06-30T17:36:15.388Z"
+}

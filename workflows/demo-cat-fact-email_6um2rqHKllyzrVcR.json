@@ -1,0 +1,128 @@
+{
+  "id": "6um2rqHKllyzrVcR",
+  "name": "Demo: Cat Fact Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-cat-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-cat-2",
+      "name": "Fetch Cat Fact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://catfact.ninja/fact",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "demo-cat-3",
+      "name": "Format Cat Fact Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const f = $input.first().json;\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#fff7ed;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:40px 16px;\"><tr><td align=\"center\"><table width=\"500\" style=\"background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,0.08);\"><tr><td style=\"background:#ea580c;padding:28px;text-align:center;\"><p style=\"margin:0;font-size:48px;\">🐱</p><h1 style=\"margin:8px 0 0;color:#fff;font-size:22px;\">Cat Fact of the Day</h1></td></tr><tr><td style=\"padding:32px 28px;text-align:center;\"><p style=\"margin:0;font-size:18px;line-height:1.7;color:#431407;\">${f.fact}</p><p style=\"margin:20px 0 0;font-size:12px;color:#9a3412;\">Length: ${f.length} characters</p></td></tr><tr><td style=\"background:#fff7ed;padding:14px;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#c2410c;\">catfact.ninja · n8n Demo</p></td></tr></table></td></tr></table></body></html>`;\nreturn [{json:{htmlBody,subject:'🐱 Cat Fact of the Day'}}];"
+      }
+    },
+    {
+      "id": "demo-cat-4",
+      "name": "Send Cat Fact Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "6bf113da-dde1-43fd-a66d-772d65b3f8c4"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Cat Fact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Cat Fact": {
+      "main": [
+        [
+          {
+            "node": "Format Cat Fact Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Cat Fact Email": {
+      "main": [
+        [
+          {
+            "node": "Send Cat Fact Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "45252d0e-9bd8-4373-9937-8714618de78c",
+  "tags": [],
+  "createdAt": "2026-06-30T17:33:34.406Z",
+  "updatedAt": "2026-06-30T17:33:34.406Z"
+}

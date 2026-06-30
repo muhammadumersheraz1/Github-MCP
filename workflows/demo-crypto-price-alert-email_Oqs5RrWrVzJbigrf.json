@@ -1,0 +1,128 @@
+{
+  "id": "Oqs5RrWrVzJbigrf",
+  "name": "Demo: Crypto Price Alert Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-crypto-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-crypto-2",
+      "name": "Fetch Crypto Prices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd&include_24hr_change=true",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "demo-crypto-3",
+      "name": "Format Crypto Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const p = $input.first().json;\nconst coins = [\n  {key:'bitcoin',label:'Bitcoin',symbol:'BTC',color:'#f7931a'},\n  {key:'ethereum',label:'Ethereum',symbol:'ETH',color:'#627eea'},\n  {key:'solana',label:'Solana',symbol:'SOL',color:'#9945ff'}\n];\nconst cards = coins.map(c => {\n  const d = p[c.key] || {};\n  const change = d.usd_24h_change || 0;\n  const arrow = change >= 0 ? '▲' : '▼';\n  const color = change >= 0 ? '#059669' : '#dc2626';\n  return `<tr><td style=\"padding:12px 0;border-bottom:1px solid #e2e8f0;\"><table width=\"100%\"><tr><td><p style=\"margin:0;font-size:16px;font-weight:700;color:#0f172a;\">${c.label} <span style=\"color:#94a3b8;font-weight:400;\">${c.symbol}</span></p></td><td align=\"right\"><p style=\"margin:0;font-size:18px;font-weight:700;color:#0f172a;\">$${(d.usd||0).toLocaleString()}</p><p style=\"margin:2px 0 0;font-size:13px;color:${color};\">${arrow} ${Math.abs(change).toFixed(2)}%</p></td></tr></table></td></tr>`;\n}).join('');\nconst today = new Date().toLocaleString('en-US',{timeZone:'Asia/Dubai'});\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#0f172a;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:32px 16px;\"><tr><td align=\"center\"><table width=\"520\" style=\"background:#1e293b;border-radius:16px;overflow:hidden;\"><tr><td style=\"padding:28px;text-align:center;border-bottom:1px solid #334155;\"><p style=\"margin:0;color:#94a3b8;font-size:11px;letter-spacing:2px;text-transform:uppercase;\">Market Snapshot</p><h1 style=\"margin:8px 0 0;color:#fff;font-size:24px;\">Crypto Price Alert</h1><p style=\"margin:6px 0 0;color:#64748b;font-size:12px;\">${today} (Dubai)</p></td></tr><tr><td style=\"padding:20px 28px;\"><table width=\"100%\">${cards}</table></td></tr><tr><td style=\"padding:16px;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#64748b;\">Data from CoinGecko · n8n Demo Workflow</p></td></tr></table></td></tr></table></body></html>`;\nreturn [{json:{htmlBody,subject:'Crypto Alert: BTC, ETH, SOL Prices'}}];"
+      }
+    },
+    {
+      "id": "demo-crypto-4",
+      "name": "Send Crypto Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "f9d2ba99-8c75-4305-ac1b-9910e3084085"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Crypto Prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Crypto Prices": {
+      "main": [
+        [
+          {
+            "node": "Format Crypto Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Crypto Email": {
+      "main": [
+        [
+          {
+            "node": "Send Crypto Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "d97ace35-4b67-4684-8728-b83a485c25b1",
+  "tags": [],
+  "createdAt": "2026-06-30T17:33:29.446Z",
+  "updatedAt": "2026-06-30T17:33:29.446Z"
+}

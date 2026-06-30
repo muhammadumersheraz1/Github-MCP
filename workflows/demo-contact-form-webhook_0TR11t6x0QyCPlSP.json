@@ -1,0 +1,90 @@
+{
+  "id": "0TR11t6x0QyCPlSP",
+  "name": "Demo: Contact Form Webhook",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-form-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "demo/contact",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "demo-contact-webhook"
+    },
+    {
+      "id": "demo-form-2",
+      "name": "Process Form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const body = $input.first().json.body || $input.first().json;\nconst name = body.name || 'Guest';\nconst email = body.email || 'not provided';\nconst message = body.message || 'No message';\nreturn [{ json: {\n  success: true,\n  demo: 'Contact Form Handler',\n  received: { name, email, message },\n  reply: `Thank you ${name}! We received your message and will reply to ${email} within 24 hours.`,\n  ticket_id: 'TKT-' + Date.now().toString(36).toUpperCase(),\n  submitted_at: new Date().toISOString()\n}}];"
+      }
+    },
+    {
+      "id": "demo-form-3",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 201
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Form": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "9ef45ac4-a225-4597-9c0a-87df4bef801e",
+  "tags": [],
+  "createdAt": "2026-06-30T17:33:33.595Z",
+  "updatedAt": "2026-06-30T17:33:33.595Z"
+}

@@ -1,0 +1,128 @@
+{
+  "id": "x7YBt9xChyTRXLok",
+  "name": "Demo: Country Facts Email",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-country-1",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "demo-country-2",
+      "name": "Fetch Country Data",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://restcountries.com/v3.1/name/pakistan?fields=name,capital,population,region,flags,continents,languages,currencies",
+        "authentication": "none",
+        "options": {
+          "allowUnauthorizedCerts": true,
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "demo-country-3",
+      "name": "Format Country Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json;\nconst c = Array.isArray(raw) ? raw[0] : raw;\nconst name = c.name?.common || 'Unknown';\nconst capital = (c.capital || [])[0] || 'N/A';\nconst pop = (c.population || 0).toLocaleString();\nconst region = c.region || 'N/A';\nconst flag = c.flags?.png || '';\nconst langs = Object.values(c.languages || {}).join(', ');\nconst currency = Object.values(c.currencies || {})[0]?.name || 'N/A';\nconst htmlBody = `<!DOCTYPE html><html><body style=\"margin:0;background:#ecfdf5;font-family:Arial,sans-serif;\"><table width=\"100%\" style=\"padding:32px 16px;\"><tr><td align=\"center\"><table width=\"520\" style=\"background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,0.08);\"><tr><td style=\"background:#059669;padding:28px;text-align:center;\"><img src=\"${flag}\" width=\"80\" alt=\"flag\"/><h1 style=\"margin:12px 0 0;color:#fff;font-size:26px;\">${name}</h1><p style=\"margin:4px 0 0;color:#a7f3d0;font-size:13px;\">${region} · ${(c.continents||[])[0]||''}</p></td></tr><tr><td style=\"padding:24px 28px;\"><table width=\"100%\"><tr><td style=\"padding:12px;background:#f0fdf4;border-radius:8px;\"><p style=\"margin:0;font-size:11px;color:#6b7280;text-transform:uppercase;\">Capital</p><p style=\"margin:4px 0 0;font-size:16px;font-weight:700;color:#064e3b;\">${capital}</p></td></tr><tr><td height=\"8\"></td></tr><tr><td style=\"padding:12px;background:#f0fdf4;border-radius:8px;\"><p style=\"margin:0;font-size:11px;color:#6b7280;text-transform:uppercase;\">Population</p><p style=\"margin:4px 0 0;font-size:16px;font-weight:700;color:#064e3b;\">${pop}</p></td></tr><tr><td height=\"8\"></td></tr><tr><td style=\"padding:12px;background:#f0fdf4;border-radius:8px;\"><p style=\"margin:0;font-size:11px;color:#6b7280;text-transform:uppercase;\">Languages</p><p style=\"margin:4px 0 0;font-size:14px;color:#064e3b;\">${langs}</p></td></tr><tr><td height=\"8\"></td></tr><tr><td style=\"padding:12px;background:#f0fdf4;border-radius:8px;\"><p style=\"margin:0;font-size:11px;color:#6b7280;text-transform:uppercase;\">Currency</p><p style=\"margin:4px 0 0;font-size:14px;color:#064e3b;\">${currency}</p></td></tr></table></td></tr><tr><td style=\"background:#064e3b;padding:14px;text-align:center;\"><p style=\"margin:0;font-size:11px;color:#6ee7b7;\">REST Countries API · n8n Demo</p></td></tr></table></td></tr></table></body></html>`;\nreturn [{json:{htmlBody,subject:`Country Profile: ${name}`}}];"
+      }
+    },
+    {
+      "id": "demo-country-4",
+      "name": "Send Country Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        0
+      ],
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "emailType": "html",
+        "message": "={{ $json.htmlBody }}"
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      },
+      "webhookId": "86a532ea-b3ab-4567-aaa5-47f8f8c4b10f"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Fetch Country Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Country Data": {
+      "main": [
+        [
+          {
+            "node": "Format Country Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Country Email": {
+      "main": [
+        [
+          {
+            "node": "Send Country Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "4622db51-fc62-433f-b085-c6d51e243819",
+  "tags": [],
+  "createdAt": "2026-06-30T17:33:31.079Z",
+  "updatedAt": "2026-06-30T17:33:31.079Z"
+}

@@ -1,0 +1,90 @@
+{
+  "id": "kpWtkfbKJxAQiTPN",
+  "name": "Demo: Webhook Greeting API",
+  "active": false,
+  "isArchived": false,
+  "nodes": [
+    {
+      "id": "demo-webhook-1",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "demo/greeting",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "demo-greeting-webhook"
+    },
+    {
+      "id": "demo-webhook-2",
+      "name": "Build Greeting",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "language": "javaScript",
+        "mode": "runOnceForAllItems",
+        "jsCode": "const query = $input.first().json.query || {};\nconst name = query.name || 'World';\n\nreturn [{\n  json: {\n    success: true,\n    message: `Hello, ${name}! Welcome to n8n automation.`,\n    demo: 'Webhook Greeting API',\n    tip: 'Try ?name=YourName in the URL',\n    timestamp: new Date().toISOString(),\n    powered_by: 'n8n MCP'\n  }\n}];"
+      }
+    },
+    {
+      "id": "demo-webhook-3",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Build Greeting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Greeting": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": null,
+  "versionId": "b118e4c5-85b5-4cc3-ac9b-c84a3ba41e51",
+  "tags": [],
+  "createdAt": "2026-06-30T17:27:13.367Z",
+  "updatedAt": "2026-06-30T17:27:13.367Z"
+}

@@ -1,0 +1,371 @@
+{
+  "id": "pBXelAUioCkOnym1",
+  "name": "Contact Form Intake",
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "api/contact",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "cf-1",
+      "name": "Contact Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "prod-contact-form-intake",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\n\n// Honeypot — bots fill hidden fields; silently accept without processing\nif (body.website || body.url || body._hp) {\n  return [{ json: { valid: false, spam: true } }];\n}\n\nconst name = String(body.name || '').trim();\nconst email = String(body.email || '').trim().toLowerCase();\nconst message = String(body.message || '').trim();\nconst subject = String(body.subject || body.topic || 'Website inquiry').trim();\nconst phone = String(body.phone || '').trim();\nconst source = String(body.source || body.page || 'website').trim();\n\nconst errors = [];\nif (!name) errors.push('name is required');\nif (!email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) errors.push('valid email is required');\nif (!message || message.length < 10) errors.push('message must be at least 10 characters');\n\nif (errors.length) {\n  return [{ json: { valid: false, errors } }];\n}\n\nreturn [{ json: {\n  valid: true,\n  inquiry_id: 'INQ-' + Date.now().toString(36).toUpperCase(),\n  name,\n  email,\n  subject,\n  message,\n  phone,\n  source,\n  received_at: new Date().toISOString()\n}}];"
+      },
+      "id": "cf-2",
+      "name": "Validate Submission",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "valid-check",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cf-3",
+      "name": "Valid Submission?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nif (data.spam) {\n  return [{ json: { success: true, message: 'Thank you for your message.' } }];\n}\nreturn [{ json: {\n  success: false,\n  errors: data.errors || ['Invalid submission'],\n  message: 'Please check your form and try again.'\n}}];"
+      },
+      "id": "cf-4",
+      "name": "Build Error Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": "={{ $json.success ? 200 : 400 }}"
+        }
+      },
+      "id": "cf-5",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional intake assistant for a business website. Analyze this contact form submission and respond EXACTLY in this format (no extra text):\n\nPRIORITY: [low/normal/high/urgent]\nCATEGORY: [sales/support/partnership/general]\nCUSTOMER_REPLY: [A warm, professional 2-3 sentence acknowledgement to the sender]\nINTERNAL: [Brief notes for the team: intent, recommended next step, any red flags]\n\n--- INQUIRY ---\nID: {{ $json.inquiry_id }}\nName: {{ $json.name }}\nEmail: {{ $json.email }}\nPhone: {{ $json.phone || 'not provided' }}\nSubject: {{ $json.subject }}\nSource: {{ $json.source }}\nMessage: {{ $json.message }}",
+        "options": {
+          "systemMessage": "You classify inbound website inquiries for a real business. Be accurate, professional, and concise. Always follow the exact output format."
+        }
+      },
+      "id": "cf-6",
+      "name": "AI Triage Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        704,
+        -192
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "id": "cf-7",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        736,
+        16
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "KzStrYiVHYHfVTF3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const inquiry = $('Validate Submission').first().json;\nconst aiText = $input.first().json.output || $input.first().json.text || '';\n\nconst extract = (key) => {\n  const match = aiText.match(new RegExp(key + ':\\\\s*(.+?)(?=\\\\n[A-Z_]+:|$)', 's'));\n  return match ? match[1].trim() : '';\n};\n\nconst priority = extract('PRIORITY').toLowerCase() || 'normal';\nconst category = extract('CATEGORY') || 'general';\nconst customerReply = extract('CUSTOMER_REPLY') || 'Thank you for reaching out. We have received your message and will get back to you shortly.';\nconst internal = extract('INTERNAL') || 'New inquiry received via website contact form.';\n\nconst priorityColor = priority === 'urgent' || priority === 'high' ? '#dc2626' : priority === 'normal' ? '#2563eb' : '#16a34a';\n\nconst customerHtml = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;background:#f8fafc;padding:24px;\"><table width=\"560\" align=\"center\" style=\"background:#fff;border-radius:12px;border:1px solid #e2e8f0;\"><tr><td style=\"padding:28px;\"><p style=\"margin:0 0 4px;color:#64748b;font-size:13px;\">Re: ${inquiry.subject}</p><p style=\"margin:0 0 16px;color:#94a3b8;font-size:12px;\">Reference ${inquiry.inquiry_id}</p><p style=\"margin:0 0 8px;font-size:15px;color:#1e293b;\">Hi ${inquiry.name},</p><p style=\"margin:0;font-size:15px;line-height:1.7;color:#334155;\">${customerReply}</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:24px 0;\"/><p style=\"margin:0;font-size:12px;color:#94a3b8;\">We typically respond within 1 business day.</p></td></tr></table></body></html>`;\n\nconst internalHtml = `<!DOCTYPE html><html><body style=\"font-family:Arial,sans-serif;background:#f1f5f9;padding:24px;\"><table width=\"600\" align=\"center\" style=\"background:#fff;border-radius:12px;border-left:4px solid ${priorityColor};\"><tr><td style=\"padding:24px;\"><h2 style=\"margin:0 0 16px;color:#0f172a;font-size:18px;\">New Contact Form — ${inquiry.inquiry_id}</h2><p><strong>Name:</strong> ${inquiry.name}</p><p><strong>Email:</strong> <a href=\"mailto:${inquiry.email}\">${inquiry.email}</a></p><p><strong>Phone:</strong> ${inquiry.phone || '—'}</p><p><strong>Subject:</strong> ${inquiry.subject}</p><p><strong>Source:</strong> ${inquiry.source}</p><p><strong>Priority:</strong> <span style=\"color:${priorityColor};font-weight:700;text-transform:uppercase;\">${priority}</span></p><p><strong>Category:</strong> ${category}</p><p><strong>Message:</strong></p><p style=\"background:#f8fafc;padding:12px;border-radius:8px;line-height:1.6;\">${inquiry.message}</p><hr style=\"border:none;border-top:1px solid #e2e8f0;margin:20px 0;\"/><p><strong>AI Notes:</strong> ${internal}</p><p style=\"font-size:12px;color:#64748b;margin-top:16px;\">Received ${inquiry.received_at}</p></td></tr></table></body></html>`;\n\nreturn [{ json: { ...inquiry, priority, category, customerReply, internal, customerHtml, internalHtml } }];"
+      },
+      "id": "cf-8",
+      "name": "Format Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=We received your message — {{ $json.inquiry_id }}",
+        "message": "={{ $json.customerHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cf-9",
+      "name": "Send Customer Confirmation",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1312,
+        -208
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "2c427790-6626-4bca-951e-9a8a6ea0d8b2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "muhammadumersheraz@gmail.com",
+        "subject": "=[{{ $('Format Emails').first().json.priority.toUpperCase() }}] New inquiry {{ $('Format Emails').first().json.inquiry_id }} — {{ $('Format Emails').first().json.subject }}",
+        "message": "={{ $('Format Emails').first().json.internalHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "cf-10",
+      "name": "Send Team Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1328,
+        48
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "067ad1d2-cd6a-4762-94cc-61528d44c4a9",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "sDvZ0IarZ9uvfZFW",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $('Format Emails').first().json;\nreturn [{ json: {\n  success: true,\n  inquiry_id: d.inquiry_id,\n  priority: d.priority,\n  category: d.category,\n  message: 'Your message has been received. A confirmation email has been sent.'\n}}];"
+      },
+      "id": "cf-11",
+      "name": "Build Success Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1584,
+        -128
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseCode": 201
+        }
+      },
+      "id": "cf-12",
+      "name": "Respond Success",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1824,
+        -128
+      ]
+    }
+  ],
+  "connections": {
+    "Contact Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Submission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Submission": {
+      "main": [
+        [
+          {
+            "node": "Valid Submission?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid Submission?": {
+      "main": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Triage Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Triage Agent": {
+      "main": [
+        [
+          {
+            "node": "Format Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Emails": {
+      "main": [
+        [
+          {
+            "node": "Send Customer Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Customer Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Send Team Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Team Notification": {
+      "main": [
+        [
+          {
+            "node": "Build Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Success Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "binaryMode": "separate"
+  },
+  "staticData": null,
+  "meta": null,
+  "pinData": {},
+  "versionId": "42a7ec69-27ee-475d-9068-2f7b6f9db714",
+  "tags": [],
+  "createdAt": "2026-06-30T17:55:01.088Z",
+  "updatedAt": "2026-06-30T17:59:58.622Z"
+}
